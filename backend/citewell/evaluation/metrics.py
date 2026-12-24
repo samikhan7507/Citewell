@@ -2,7 +2,7 @@
 Retrieval quality metrics for Citewell's evaluation layer.
 
 WHY MRR IS THE HEADLINE METRIC HERE (NOT JUST PRECISION/RECALL):
-Our hand-labeled eval set (Day 1) defines exactly ONE correct source clause
+Our hand-labeled eval set defines exactly ONE correct source clause
 per question — this is realistic for a legal/financial RAG assistant,
 where a question like "what is the monthly rent?" has one authoritative
 answer location, not several. In that single-relevant-item setting:

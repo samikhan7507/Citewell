@@ -1,0 +1,6 @@
+# Everything in requirements.txt plus PyTorch + sentence-transformers, the reference embedding
+# backend used for local work and scripts/run_embedding_comparison.py (larger models).
+-r requirements.txt
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.2,<3
+sentence-transformers>=3.0,<6

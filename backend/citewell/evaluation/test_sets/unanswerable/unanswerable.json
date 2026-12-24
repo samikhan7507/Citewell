@@ -1,0 +1,67 @@
+[
+  {
+    "id": "none_01",
+    "question": "What is the tenant's phone number?",
+    "note": "lease: topic absent from every sample document"
+  },
+  {
+    "id": "none_02",
+    "question": "Does the lease require the tenant to carry renter's insurance?",
+    "note": "lease: topic absent from every sample document"
+  },
+  {
+    "id": "none_03",
+    "question": "Is smoking allowed in the apartment?",
+    "note": "lease: topic absent from every sample document"
+  },
+  {
+    "id": "none_04",
+    "question": "Is a parking space included with the lease?",
+    "note": "lease: topic absent from every sample document"
+  },
+  {
+    "id": "none_05",
+    "question": "Who is the guarantor of the loan?",
+    "note": "loan: topic absent from every sample document"
+  },
+  {
+    "id": "none_06",
+    "question": "Where is the lender's head office located?",
+    "note": "loan: topic absent from every sample document"
+  },
+  {
+    "id": "none_07",
+    "question": "Who is the company's independent auditor?",
+    "note": "10k: topic absent from every sample document"
+  },
+  {
+    "id": "none_08",
+    "question": "Did the company pay dividends in fiscal 2024?",
+    "note": "10k: topic absent from every sample document"
+  },
+  {
+    "id": "none_09",
+    "question": "Who is the Chief Executive Officer?",
+    "note": "10k: topic absent from every sample document"
+  },
+  {
+    "id": "none_10",
+    "question": "How many shares did the company repurchase?",
+    "note": "10k: topic absent from every sample document"
+  },
+  {
+    "id": "none_11",
+    "question": "What was income tax expense in fiscal 2024?",
+    "note": "10k: topic absent from every sample document"
+  },
+  {
+    "id": "none_12",
+    "question": "Which lawsuits is the company currently involved in?",
+    "note": "10k: topic absent from every sample document"
+  },
+  {
+    "id": "none_13",
+    "question": "What is the capital of France?",
+    "note": "offtopic: topic absent from every sample document"
+  }
+]

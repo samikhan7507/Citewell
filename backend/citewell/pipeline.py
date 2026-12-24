@@ -3,7 +3,7 @@ Pipeline orchestration for Citewell.
 
 This module holds the actual pipeline LOGIC (build an index, answer a
 question) as plain functions with no CLI or UI concerns. The command-line
-tools, the Streamlit app, the evaluation harness and the tests all call these
+tools, the API, the evaluation harness and the tests all call these
 same functions, so a bug is fixed in one place rather than three.
 """
 
@@ -11,7 +11,7 @@ import logging
 from typing import Callable, List, Optional
 
 from citewell import config
-from citewell.chunking.chunker import Chunk, clause_aware_chunk
+from citewell.chunking.chunker import Chunk, clause_aware_chunk, recursive_chunk
 from citewell.embeddings.embedder import Embedder
 from citewell.generation.generator import GeneratedAnswer, Generator
 from citewell.ingestion.loaders import PageContent, load_documents_from_dir
@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 ProgressCallback = Callable[[float, str], None]
 
 
-def chunk_documents(pages: List[PageContent], table_chunks: List[Chunk]) -> List[Chunk]:
+def chunk_documents(pages: List[PageContent], table_chunks: List[Chunk], strategy: str = "clause") -> List[Chunk]:
     """
     Combine prose and table chunks into the final list that gets embedded.
 
@@ -36,10 +36,13 @@ def chunk_documents(pages: List[PageContent], table_chunks: List[Chunk]) -> List
     """
     table_pages = {(c.source, c.page_number) for c in table_chunks}
     prose_pages = [p for p in pages if (p.source, p.page_number) not in table_pages]
-    return clause_aware_chunk(prose_pages) + table_chunks
+    if strategy not in ("clause", "recursive"):
+        raise ValueError(f"strategy must be 'clause' or 'recursive', got {strategy!r}.")
+    chunker = clause_aware_chunk if strategy == "clause" else recursive_chunk
+    return chunker(prose_pages) + table_chunks
 
 
-def load_and_chunk_documents(source_dir: Optional[str] = None, verbose: bool = False) -> List[Chunk]:
+def load_and_chunk_documents(source_dir: Optional[str] = None, verbose: bool = False, strategy: str = "clause") -> List[Chunk]:
     """
     Load every document in `source_dir`, extract tables, and return the final
     chunk list. Shared by build_index() and the embedding comparison so both
@@ -58,7 +61,7 @@ def load_and_chunk_documents(source_dir: Optional[str] = None, verbose: bool = F
         print(f"      Found {len(table_chunks)} table(s).")
         print("[3/3] Chunking prose (clause-aware) ...")
 
-    all_chunks = chunk_documents(pages, table_chunks)
+    all_chunks = chunk_documents(pages, table_chunks, strategy=strategy)
     if verbose:
         print(f"      Total chunks (prose + table): {len(all_chunks)}")
     return all_chunks

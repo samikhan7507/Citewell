@@ -1,288 +1,215 @@
 <div align="center">
 
-# Citewell
+# CiteWell
 
 ### Ask your contracts and financial filings anything.<br>Every answer shows exactly where it came from.
 
-<br>
-
 ![Python 3.11](https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white)
-![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?logo=streamlit&logoColor=white)
-![FAISS](https://img.shields.io/badge/search-FAISS-0467DF)
+![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)
+![FAISS](https://img.shields.io/badge/search-FAISS%20%2B%20BM25-0467DF)
 ![Groq](https://img.shields.io/badge/LLM-Groq-F55036)
-![Tests](https://img.shields.io/badge/tests-160%2B-2EA44F)
+![PWA](https://img.shields.io/badge/app-installable%20PWA-0D5C63)
 ![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)
 
-[**Quick start**](#-quick-start) &nbsp;·&nbsp; [**Features**](#-features) &nbsp;·&nbsp; [**How it works**](#-how-it-works) &nbsp;·&nbsp; [**Evaluation**](#-evaluation) &nbsp;·&nbsp; [**Author**](#-author)
+[**Quick start**](#quick-start) · [**Sign-in**](#sign-in-google-admin-guest) · [**Deploy**](#deploy-render) · [**Evaluation**](#evaluation) · [**API**](#api) · [**Author**](#author)
 
 </div>
 
-<br>
-
-<!--
-  Add a screenshot of the app here:
-  1. Save it as docs/screenshot.png
-  2. Delete this comment's start and end lines, keeping the line below
-
-  <p align="center"><img src="docs/screenshot.png" alt="Citewell answering a question about a lease, with a numbered citation" width="900"></p>
--->
+**Live demo:** _add your website link here after deploying_ · **API docs:** _your API link_`/docs`
 
 ## The problem
 
-Contracts, leases, loan agreements and annual reports are long, dense, and unforgiving. A chatbot that sounds confident but quietly invents a number is worse than no tool at all.
+Generic chatbots answer confidently from memory. For a lease or a loan agreement a confident wrong number is worse
+than no answer. CiteWell answers **only from the documents you give it**, numbers every claim `(Source N)`, shows the
+passage each number came from, and says plainly when the answer is not in the documents.
 
-**Citewell is built around one rule: no claim without a source.** It answers only from the documents you give it, says so plainly when the answer isn't there, and shows the exact passage behind every statement so you can check it in seconds.
+## Features
 
-## See it work
+* **Cited answers.** Numbered marks in the answer link to the exact passages; passages the answer used are highlighted
+  and separated from ones that were only retrieved.
+* **Built for contracts and filings.** Clause-aware chunking keeps each clause whole; real tables are extracted as
+  tables, not scrambled text.
+* **Honest refusal.** Strict grounding prompt, plus a measured check that unanswerable questions are declined.
+* **Upload your own PDF or Word files.** Read in memory for your session, never saved.
+* **Sign in with Google**, a private **admin panel** (feedback, users, CSV export), and rate-limited **guest** access.
+* **Fast and separate.** Static website + FastAPI backend, deployable independently. Installable on phone and laptop.
+* **Measured, not assumed.** Evaluation with confidence intervals, an unanswerable-question set, and an ablation of
+  chunking and retrieval choices.
 
-> **You:** What is the monthly rent and when is it due?
->
-> **Citewell:** The lease specifies a monthly rent of **$2,400.00**, due on the 1st day of each month **[1]**
->
-> **[1]** `sample_lease_agreement.pdf`, Clause 3 (RENT), page 1
+## How it works
 
-And when the answer isn't in the documents, it doesn't guess:
-
-> **You:** What is the tenant's phone number?
->
-> **Citewell:** The retrieved documents don't contain enough information to answer this question.
-
-## ✨ Features
-
-| | |
-|---|---|
-| **Cited answers** | Numbered marks in each answer map to the source passages beneath it, split into passages the answer used and passages that were only retrieved. |
-| **Clause-aware chunking** | Numbered legal clauses stay whole instead of being sliced mid-sentence by fixed-size splitting. |
-| **Real table extraction** | Financial statements keep their rows and columns (via `pdfplumber`), instead of turning into a jumble of numbers. |
-| **GAAP vs. Non-GAAP aware** | Headings above tables are detected and shown in citations, so two correct but different figures don't look like a conflict. |
-| **Bring your own documents** | Upload PDF or Word files and ask questions in the same session. Nothing is stored. |
-| **Safe by default** | Uploads are validated, model output is HTML-escaped, the index is JSON (never pickle), and document text is treated as data, not instructions. |
-| **Friendly failures** | Damaged PDFs, password-protected files, scanned images, rate limits and bad API keys each get a clear message, never a traceback. |
-| **Measured, not asserted** | Retrieval (MRR, Recall, Precision) and answer faithfulness (LLM-as-judge) are scored against a hand-labelled test set. |
-
-Runs locally and free, apart from the language-model call, which uses Groq's free tier.
-
-## 🚀 Quick start
-
-You need **Python 3.11** and a free **Groq API key** from [console.groq.com/keys](https://console.groq.com/keys).
-
-<details open>
-<summary><b>Windows (Anaconda Prompt)</b></summary>
-
-```bat
-git clone https://github.com/sami7507/citewell.git
-cd citewell
-
-conda create -n citewell python=3.11 -y
-conda activate citewell
-pip install -r requirements.txt
-
-copy config\.env.example .env
-run_app.bat
 ```
-</details>
+ phone / laptop                       backend (one container)
+┌──────────────────┐   JSON + token   ┌──────────────────────────────────────────────────────────┐
+│ frontend/        │ ───────────────► │ app/  FastAPI: auth, quotas, routes                      │
+│ static PWA       │ ◄─────────────── │ citewell/  load -> chunk -> embed -> FAISS / BM25 ->     │
+└──────────────────┘                  │            retrieve -> Groq (grounded, cited) -> answer  │
+                                      └──────────────────────────────────────────────────────────┘
+```
+Details and the reasoning behind each choice: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-<details>
-<summary><b>macOS / Linux</b></summary>
+## Quick start
 
+You need Python 3.11+ and a free [Groq key](https://console.groq.com/keys).
+
+**1. Backend**
 ```bash
-git clone https://github.com/sami7507/citewell.git
-cd citewell
-python -m venv venv && source venv/bin/activate
+cd backend
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-
-cp config/.env.example .env
-./run_app.sh
+cp .env.example .env                                   # Windows: copy .env.example .env
+# edit .env: set GROQ_API_KEY, JWT_SECRET, ADMIN_EMAIL and ADMIN_PASSWORD
+uvicorn app.main:app --reload --port 8000
 ```
-</details>
+Open <http://localhost:8000/docs> for the interactive API. The first start downloads a ~90 MB search model.
 
-The app opens at **http://localhost:8501**. No need to edit `.env` first: if no key is set, the page asks you to paste one for the session. The first run downloads the embedding model (about 90 MB) and builds the sample index.
-
-> **Sample documents:** put your PDFs in `storage/sample_docs/`, or run `python scripts/generate_sample_docs.py` to create synthetic ones (needs `pip install reportlab`).
-
-### Using the app
-
-1. Pick **Sample documents** (a lease, a loan agreement, a 10-K excerpt and financial statements) or **My documents** to upload your own.
-2. Ask a question, or click one of the suggestions.
-3. Read the answer. The numbered marks match the passages under **Sources**.
-4. Rate the answer **Helpful** or **Not helpful**.
-
-### Command line
-
+**2. Frontend** (a second terminal)
 ```bash
-python scripts/build_index.py                        # rebuild the sample index
-python scripts/cli.py --ask "What is the monthly rent?"
-python scripts/run_eval.py                           # retrieval + faithfulness evaluation (uses Groq)
-python scripts/run_embedding_comparison.py           # compare embedding models
+cd frontend
+python -m http.server 5173
 ```
+Open <http://localhost:5173>. `frontend/config.js` already points at `http://localhost:8000`.
 
-## 🧠 How it works
+**Or with Docker:** `cp backend/.env.example backend/.env`, edit it, then `docker compose up --build`.
 
-```mermaid
-flowchart LR
-    A["PDF / DOCX"] --> B["Ingestion<br/>pypdf · pdfplumber · python-docx"]
-    B --> C["Chunking<br/>clause-aware + table chunks"]
-    C --> D["Embedding<br/>MiniLM, local"]
-    D --> E[("FAISS index<br/>exact cosine search")]
-    Q["Your question"] --> F["Retrieval<br/>top-k passages"]
-    E --> F
-    F --> G["Groq LLM<br/>strict grounding prompt"]
-    G --> H["Cited answer"]
-```
+## Sign-in: Google, admin, guest
 
-Design decisions and their trade-offs are written up in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-<details>
-<summary><b>Project structure</b></summary>
-
-```
-citewell/
-├── backend/citewell/          # the Python package: all business logic, no UI
-│   ├── config.py              # every setting, read from the environment
-│   ├── pipeline.py            # ingest -> chunk -> embed -> index, and answer_question()
-│   ├── ingestion/             # PDF / DOCX loaders, table extraction
-│   ├── chunking/              # clause-aware and recursive chunkers
-│   ├── embeddings/            # local sentence-transformers wrapper
-│   ├── vectorstore/           # FAISS store with safe JSON persistence
-│   ├── retrieval/             # query -> embed -> search -> ranked passages
-│   ├── generation/            # grounded prompt, Groq call, error handling
-│   ├── services/              # uploads, sample index, secrets bridging
-│   ├── storage/               # SQLite feedback database
-│   ├── evaluation/            # metrics, faithfulness judge, eval runner, test sets
-│   └── utils/                 # rate-limit backoff
-├── frontend/                  # Streamlit UI (app.py, theme.py, components.py)
-├── storage/                   # sample_docs/, generated index, database, eval reports
-├── config/                    # .env.example, secrets.toml.example
-├── scripts/                   # CLI, evaluation and sample-data tools
-├── tests/                     # 160+ tests
-├── .streamlit/config.toml     # Streamlit theme and server settings
-└── Dockerfile, requirements*.txt, pytest.ini, .github/workflows/ci.yml
-```
-
-The backend never imports Streamlit, and the frontend contains only presentation. The same `pipeline` functions serve the app, the command line, the evaluation harness and the tests.
-</details>
-
-<details>
-<summary><b>Configuration</b></summary>
-
-All settings are environment variables (in `.env`, or Streamlit secrets when deployed).
-
-| Variable | Default | Purpose |
+| Who | How | Can do |
 |---|---|---|
-| `GROQ_API_KEY` | none | Free key from console.groq.com |
-| `GROQ_MODEL` | `openai/gpt-oss-120b` | Language model served by Groq |
-| `EMBEDDING_MODEL` | `sentence-transformers/all-MiniLM-L6-v2` | Local embedding model |
-| `TOP_K` / `UPLOAD_TOP_K` | `2` / `4` | Passages per answer for samples / uploads |
-| `MAX_UPLOAD_FILES`, `MAX_UPLOAD_MB` | `5`, `50` | Upload limits |
-| `SAMPLE_DOCS_DIR`, `VECTORSTORE_DIR`, `DATABASE_PATH` | under `storage/` | Where data lives |
+| **Anyone** | **Continue with Google** | Ask about the sample documents and **upload their own**. |
+| **You (admin)** | *Admin sign in* with `ADMIN_EMAIL` + `ADMIN_PASSWORD`, or Google with that same email | Everything above, plus the **admin panel**: stats, users, feedback, CSV export. |
+| **Guest** | *Continue as guest* | Sample documents only, with a smaller daily limit. |
 
-See `config/.env.example` for the full list. Changing the embedding model rebuilds the sample index automatically.
-</details>
+* **Admin account.** Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env` (or in Render's environment). The password is
+  stored only as a hash and re-applied on every start, so to change it, edit it and restart. Open the app, choose
+  *Admin sign in*, then use the **Admin** button in the top bar.
+* **Google.** Create a Web OAuth client (steps in [docs/DEPLOY.md](docs/DEPLOY.md#2-google-sign-in-one-time-free)), add your
+  website address under *Authorized JavaScript origins*, and put the Client ID in `GOOGLE_CLIENT_ID` on the **backend**
+  only. The page fetches it from the API, so there is nothing to edit in the frontend.
+* **Limits.** `GUEST_DAILY_QUESTIONS` (per IP), `USER_DAILY_QUESTIONS` (per account). A visitor can paste their own Groq
+  key under **Settings** to lift the limit; it stays in that browser tab and is never stored by the server.
 
-## 📊 Evaluation
+## Deploy (Render)
 
-Measured on the project's hand-labelled set (23 questions across the four sample documents) before the latest rebuild. Retrieval and chunking logic are unchanged, but the generation prompt gained one safety rule, so run `python scripts/run_eval.py` to refresh the faithfulness numbers on your machine.
+`render.yaml` creates both services from this repo. Follow [docs/DEPLOY.md](docs/DEPLOY.md): push to GitHub, create the
+Google client, **New -> Blueprint** on Render, fill in the prompted values, then copy the two URLs across. You get:
 
-<table>
-<tr>
-<td valign="top">
+* a **website link** to open on any phone or laptop
+* an **API link** (with `/docs`) for the backend
 
-**Retrieval** (`top_k = 2`)
+## Use it on your phone
 
-| Metric | Score |
+Open the website link. **Android/Chrome:** tap **Install app** (top bar). **iPhone/Safari:** Share -> *Add to Home
+Screen*. It then opens full screen with its own icon. The footer's **Download manifest** link downloads the web app
+manifest (`frontend/manifest.webmanifest`), the file that makes the site installable. `render.yaml` is the deployment
+manifest for Render.
+
+## Evaluation
+
+Everything below is reproducible from this repo. Run it on your machine and paste your own numbers into the table;
+none are claimed here until you have measured them.
+
+```bash
+cd backend
+pip install -r requirements-full.txt                   # optional: PyTorch backend and larger embedding models
+python scripts/run_ablation.py                         # retrieval only, no API key needed
+python scripts/run_eval.py                             # full run: retrieval + answers + faithfulness (uses Groq)
+python scripts/run_embedding_comparison.py             # compare embedding models
+```
+
+**What is measured**
+
+| Metric | Meaning |
 |---|---|
-| MRR | **0.917** |
-| Recall@2 | **1.000** |
-| Precision@2 | 0.500 |
+| MRR, Recall@k | Does the right passage appear in the top k, and how high? Reported with a 95% bootstrap interval. |
+| Faithfulness | An LLM judge checks every claim in an answer against the retrieved passages. |
+| Answer contains expected figures | A cheap correctness proxy: the expected number or name appears in the answer. |
+| Declined unanswerable questions | 13 questions about topics absent from every document: does it say so instead of inventing? |
 
-</td>
-<td valign="top">
+**Test data:** 24 answerable questions over four sample documents (a lease, a loan, a 10-K excerpt and a set of
+financial statements from a second company), plus 13 unanswerable ones. Questions name the company where two documents
+report the same metric, so each has one defensible answer.
 
-**Faithfulness** (LLM-as-judge)
+**Results** _(fill in from your run)_
 
-| Metric | Score |
-|---|---|
-| Average | **4.83 / 5** |
-| Faithful rate | **94.4%** |
-
-17 of 18 answers fully supported.
-
-</td>
-</tr>
-</table>
-
-- **Why `top_k = 2`?** It was tested at 1, 2, 4 and 6. Recall and MRR plateau at 2, and larger values only dilute precision.
-- **The one flagged answer** was a citation mix-up between two adjacent clauses, not a hallucination.
-- **Why MiniLM?** The larger `all-mpnet-base-v2` gained only +0.043 MRR but embedded about 6x slower, and both reached perfect recall.
-
-| Embedding model | Dim | MRR | Recall@k | Embed time |
+| Chunking | Retrieval | k | MRR (95% CI) | Recall@k (95% CI) |
 |---|---|---|---|---|
-| all-MiniLM-L6-v2 (default) | 384 | 0.891 | 1.000 | 0.63 s |
-| all-mpnet-base-v2 | 768 | 0.935 | 1.000 | 3.93 s |
+| clause-aware | dense | 2 | — | — |
+| clause-aware | hybrid | 2 | — | — |
+| recursive | dense | 2 | — | — |
 
-The labelled set lives in `backend/citewell/evaluation/test_sets/`. The repository ships a small `starter_*.json` placeholder; replace it with your own labels (see the README in that folder).
+**Be honest about what this can show.** The sample corpus is small (24 passages), so retrieval metrics saturate easily
+and intervals are wide: a difference smaller than the interval is not evidence. The unanswerable check is a phrase match
+and the faithfulness judge is a language model, so spot-check flagged answers in `storage/eval_results/`. The next step
+is a larger public set (for example the CUAD contract dataset or FinanceBench).
 
-## 🔍 Lessons from real documents
+## API
 
-Testing on a real, unmodified 176-page annual report exposed three problems the sample corpus never showed. Each was traced to its root cause and fixed:
+Interactive documentation is at `/docs` on the backend.
 
-1. **Split currency columns.** The `$` sat in its own PDF column, so every figure became two cells. Fixed by merging columns that contain only currency symbols.
-2. **GAAP vs. Non-GAAP tables.** Two identical-looking tables differed only by a heading above each. Fixed by detecting that heading and surfacing it in the citation: `Table 1 (GAAP), page 24`.
-3. **Invented units.** Units like "in thousands" are often stated once, elsewhere, so a model can make up a scale word for a bare number. Mitigated with an explicit rule never to invent a scale.
+| Method | Path | Who | Purpose |
+|---|---|---|---|
+| GET | `/health` | public | Liveness and whether the model has finished loading |
+| GET | `/api/config` | public | Google client id, limits, example questions |
+| POST | `/api/auth/login` · `/google` · `/guest` | public | Get a token |
+| GET | `/api/auth/me` | token | Profile and questions left today |
+| POST | `/api/uploads` · DELETE `/api/uploads/{id}` | Google/admin | Index or remove your own documents |
+| POST | `/api/ask` | token | Ask a question; returns answer, evidence, citations, timings |
+| POST | `/api/feedback` | token | Rate an answer |
+| GET | `/api/admin/stats` · `/users` · `/feedback` · `/feedback.csv` | admin | Admin panel data |
 
-## 🛡️ Security and privacy
-
-- Uploaded files are processed in memory and in a temporary folder that is deleted immediately. They are never stored.
-- A key pasted into the page lives only in that browser session's memory.
-- The vector index is JSON plus a FAISS file. Earlier versions used pickle, which can run code when loaded; old pickle indexes are refused and rebuilt.
-- Answers and passages are HTML-escaped before they are shown.
-- Retrieved text reaches the model as untrusted data, with an explicit rule not to follow instructions found inside it.
-
-## 🧪 Testing
-
-```bash
-pip install -r requirements-dev.txt
-pytest -m "not integration"      # fast, offline tests
-pytest                           # everything, including tests that download models or call the API
-```
-
-Tests that need the embedding model or a real `GROQ_API_KEY` are marked `integration`; the live-API ones skip themselves when no key is set.
-
-## ☁️ Deployment
-
-**Streamlit Community Cloud:** push the repository, set the main file to `frontend/app.py`, and paste `config/secrets.toml.example` (with your real key) into the app's Secrets. Keep `storage/sample_docs/` in the repository.
-
-**Docker:**
+## Tests
 
 ```bash
-docker build -t citewell .
-docker run -p 8501:8501 -e GROQ_API_KEY=your_key citewell
+cd backend && pip install -r requirements-dev.txt
+ruff check .
+python -m pytest -m "not integration"          # fast: no model download, no network
+python -m pytest                               # everything, including the embedding model
+cd ../frontend && npm test                     # citation parsing and HTML escaping
+```
+Over 200 backend tests cover chunking, tables, retrieval (dense, keyword, hybrid), generation and retry, the index
+format, evaluation, auth, quotas, privacy and the API endpoints; the frontend has its own unit tests. CI runs lint, tests
+and a Docker build on every push.
+
+## Project layout
+
+```
+CiteWell/
+├── backend/                 deployable API (its own Dockerfile and requirements)
+│   ├── app/                 FastAPI: routes, auth, users, quotas, sessions, Google check
+│   ├── citewell/            the RAG pipeline: ingestion, chunking, embeddings, vectorstore,
+│   │                        retrieval (dense/BM25/hybrid), generation, evaluation, storage
+│   ├── scripts/             build_index, cli, run_eval, run_ablation, run_embedding_comparison
+│   ├── storage/sample_docs/ four sample PDFs
+│   └── tests/
+├── frontend/                static website and installable PWA (no build step)
+│   ├── index.html  css/  js/  icons/  manifest.webmanifest  sw.js  config.js
+│   └── tests/
+├── docs/                    ARCHITECTURE.md, DEPLOY.md
+├── render.yaml              Render blueprint (API + website)
+├── docker-compose.yml       run everything locally
+└── .github/workflows/ci.yml
 ```
 
-## ⚠️ Known limitations
+## Security notes
 
-- **No OCR.** Scanned, image-only PDFs are detected and reported but not read.
-- **Prose on table pages.** Pages containing a table are indexed through table extraction only, so ordinary text on the same page isn't indexed separately.
-- **Prose can outrank tables** when a sentence closely echoes the question. Retrieving more than one passage mitigates this.
-- **No reranking stage.** Retrieval is single-pass dense search; a cross-encoder reranker would help on larger corpora.
-- **Free-tier storage is ephemeral.** On Streamlit Community Cloud, feedback and the index reset when the app restarts.
+* Passwords: scrypt, salted, constant-time check; failed-attempt lockout per IP and email.
+* Tokens: signed, expiring, sent in a header (no cookies). Google credentials are verified server-side, including the audience.
+* Uploads: type, size and page limits; in memory only; isolated per account; expire after 30 idle minutes.
+* Model output and document text are HTML-escaped before display. CSV export neutralises spreadsheet formulas.
+* The API never logs request bodies or the optional `X-Groq-Key` header.
+* Set a long `ADMIN_PASSWORD` and a random `JWT_SECRET` on any public deployment, and never commit `.env`.
 
-## 🗺️ Roadmap
+## Limitations
 
-- [ ] Cross-encoder reranking
-- [ ] OCR for scanned documents
-- [ ] Multi-document comparison questions
-- [ ] Hosted database for feedback, and promotion of well-rated answers into the evaluation set
-- [ ] Optional fully local language model backend
+Scanned PDFs need OCR (not included). Free hosts sleep when idle and may lose the SQLite file on restart
+([how to keep it](docs/DEPLOY.md#things-to-know-about-the-free-plan)). One worker process holds the model and upload
+sessions. This is a retrieval-grounded assistant, not legal or financial advice.
 
-## 👤 Author
-
-<div align="center">
+## Author
 
 **Sami**
 
-[samikhan75076@gmail.com](mailto:samikhan57705@gmail.com) &nbsp;·&nbsp; [LinkedIn](https://www.linkedin.com/in/samikhan07)
+[samikhan57705@gmail.com](mailto:samikhan57705@gmail.com) · [LinkedIn](https://www.linkedin.com/in/samikhan07)
 
-<sub>Released under the MIT License.</sub>
-
-</div>
+Licensed under the MIT License. See [LICENSE](LICENSE).

@@ -34,8 +34,10 @@ from citewell.vectorstore.store import VectorStore
 from citewell.retrieval.retriever import Retriever
 from citewell.generation.generator import Generator
 from citewell.evaluation.test_sets_loader import load_all_test_sets, EvalItem
-from citewell.evaluation.metrics import evaluate_retrieval, find_rank_of_relevant_chunk
+from citewell.evaluation.metrics import evaluate_retrieval
 from citewell.evaluation.faithfulness import FaithfulnessJudge
+from citewell.evaluation.stats import bootstrap_ci
+from citewell.evaluation.unanswerable import answer_has_keywords, is_abstention, load_unanswerable
 from citewell.utils.rate_limit import call_with_backoff
 from citewell import config
 
@@ -54,6 +56,7 @@ class ItemReport:
     faithfulness_score: int
     faithful: bool
     unsupported_claims: List[str] = field(default_factory=list)
+    answer_has_keywords: bool = False  # every expected figure/name appears in the answer
 
 
 @dataclass
@@ -71,6 +74,11 @@ class EvaluationReport:
     embedding_model: str
     llm_model: str
     items: List[ItemReport] = field(default_factory=list)
+    retrieval_mode: str = "dense"
+    mrr_ci: List[float] = field(default_factory=list)  # [low, high], 95% bootstrap
+    answer_keyword_rate: float = 0.0  # share of answerable questions whose answer contains the expected keywords
+    abstention_rate: Optional[float] = None  # share of unanswerable questions correctly declined
+    abstention_items: List[dict] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -86,13 +94,22 @@ class EvaluationReport:
         print(f"top_k:               {self.top_k}")
         print()
         print("Retrieval quality:")
-        print(f"  MRR:              {self.mrr:.3f}")
+        print(f"  Retrieval mode:   {self.retrieval_mode}")
+        low, high = (self.mrr_ci + [self.mrr, self.mrr])[:2]
+        print(f"  MRR:              {self.mrr:.3f}  (95% CI {low:.3f} to {high:.3f}, n={self.num_questions})")
         print(f"  Recall@{self.top_k}:        {self.recall_at_k:.3f}")
         print(f"  Precision@{self.top_k}:     {self.precision_at_k:.3f}")
         print()
         print("Answer faithfulness:")
         print(f"  Average score:    {self.avg_faithfulness_score:.2f} / 5")
         print(f"  Faithful rate:    {self.faithful_rate:.1%}")
+        print(f"  Answer contains expected keywords: {self.answer_keyword_rate:.1%}")
+        if self.abstention_rate is not None:
+            declined = sum(1 for a in self.abstention_items if a["abstained"])
+            print(f"  Declined unanswerable questions: {self.abstention_rate:.1%} ({declined}/{len(self.abstention_items)})")
+            for a in self.abstention_items:
+                if not a["abstained"]:
+                    print(f"    ANSWERED INSTEAD OF DECLINING [{a['item_id']}]: {a['question']} -> {a['answer']}")
         print()
 
         flagged = [item for item in self.items if not item.faithful]
@@ -123,7 +140,7 @@ def _build_pipeline():
 
 def run_full_evaluation(top_k: int = None) -> EvaluationReport:
     """
-    Run the complete Phase 2 evaluation: retrieval metrics + generation +
+    Run the complete evaluation: retrieval metrics + generation +
     faithfulness scoring, across every question in the labeled eval set.
     Returns a single EvaluationReport combining everything.
     """
@@ -171,10 +188,25 @@ def run_full_evaluation(top_k: int = None) -> EvaluationReport:
                 faithfulness_score=verdict.score,
                 faithful=verdict.faithful,
                 unsupported_claims=verdict.unsupported_claims,
+                answer_has_keywords=answer_has_keywords(generated.answer, item.expected_keywords),
             )
         )
         faithfulness_scores.append(verdict.score)
         faithful_flags.append(verdict.faithful)
+
+    abstention_items = []
+    for question in load_unanswerable():
+        retrieved = retriever.retrieve(question.question, top_k=top_k)
+        generated = call_with_backoff(lambda: generator.generate(question.question, retrieved))
+        abstention_items.append(
+            {"item_id": question.id, "question": question.question, "answer": generated.answer,
+             "abstained": is_abstention(generated.answer)}
+        )
+    abstention_rate = (
+        sum(a["abstained"] for a in abstention_items) / len(abstention_items) if abstention_items else None
+    )
+    ranks = [r.rank for r in retrieval_report.per_item_results]
+    _, mrr_low, mrr_high = bootstrap_ci([1.0 / r if r else 0.0 for r in ranks])
 
     return EvaluationReport(
         timestamp=datetime.now(timezone.utc).isoformat(),
@@ -188,6 +220,11 @@ def run_full_evaluation(top_k: int = None) -> EvaluationReport:
         embedding_model=config.EMBEDDING_MODEL,
         llm_model=config.GROQ_MODEL,
         items=item_reports,
+        retrieval_mode=config.RETRIEVAL_MODE,
+        mrr_ci=[mrr_low, mrr_high],
+        answer_keyword_rate=sum(i.answer_has_keywords for i in item_reports) / len(item_reports),
+        abstention_rate=abstention_rate,
+        abstention_items=abstention_items,
     )
 
 

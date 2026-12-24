@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>CiteWell: ask your documents, every answer cited</title>
+  <meta name="description" content="Ask your contracts and financial filings anything. Every answer shows exactly where it came from.">
+  <meta name="theme-color" content="#0D5C63">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="CiteWell">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+
+<!-- ============================== LOGIN ============================== -->
+<section id="view-login" class="login" hidden>
+  <div class="brand-panel">
+    <div class="wordmark"><span>CiteWell</span></div>
+    <p class="promise">Ask your contracts and financial filings anything. Every answer shows exactly where it came from.</p>
+    <ul class="points">
+      <li>Numbered citations you can check in seconds</li>
+      <li>Says so plainly when the answer is not in the documents</li>
+      <li>Reads clauses and real tables, not just loose text</li>
+    </ul>
+    <div class="demo-card" aria-hidden="true">
+      <div class="q">What is the monthly rent and when is it due?</div>
+      <div class="a">The lease specifies a monthly rent of <b>$2,400.00</b>, due on the 1st day of each month <sup class="ref">1</sup></div>
+      <div class="src"><b>1</b> &nbsp;sample_lease_agreement.pdf, Clause 3 (RENT), page 1</div>
+    </div>
+  </div>
+
+  <div class="login-side">
+    <div class="login-card">
+      <h1>Welcome back</h1>
+      <p class="sub">Sign in to ask questions and upload your own documents.</p>
+      <div id="login-error" class="error" role="alert" hidden></div>
+      <div id="google-wrap">
+        <div id="google-slot" class="google-slot"></div>
+        <p id="google-missing" class="hint" hidden>Google sign-in is not configured on this server yet.</p>
+      </div>
+      <div class="divider">or</div>
+      <details class="admin" id="admin-details">
+        <summary>Admin sign in</summary>
+        <form id="admin-form" autocomplete="on">
+          <div class="field"><label for="admin-email">Email</label>
+            <input id="admin-email" name="email" type="email" autocomplete="username" inputmode="email" required></div>
+          <div class="field"><label for="admin-password">Password</label>
+            <input id="admin-password" name="password" type="password" autocomplete="current-password" required></div>
+          <button class="btn wide" type="submit" id="admin-submit">Sign in</button>
+        </form>
+      </details>
+      <button class="btn ghost wide" id="guest-btn" type="button">Continue as guest</button>
+      <p class="hint" style="text-align:center;margin:.5rem 0 0">Guests can try the sample documents. Sign in with Google to upload your own.</p>
+      <p class="fine">Your uploaded files are read in memory for your session and never saved.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== APP ============================== -->
+<section id="view-app" hidden>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="wordmark"><span style="color:inherit">CiteWell</span></div>
+      <span class="who" id="who"></span>
+      <button class="btn small" id="install-btn" type="button" hidden>Install app</button>
+      <button class="btn small" id="admin-link" type="button" hidden>Admin</button>
+      <button class="btn small" id="settings-btn" type="button">Settings</button>
+      <button class="btn small" id="logout-btn" type="button">Sign out</button>
+    </div>
+  </header>
+  <div id="banner" class="banner" role="status" hidden></div>
+
+  <main id="ask">
+    <h1 class="page-title">Ask your documents</h1>
+    <p class="status" id="status"></p>
+
+    <div class="tabs" role="tablist" aria-label="Documents to search">
+      <button class="tab" role="tab" id="tab-sample" aria-selected="true" type="button">Sample documents</button>
+      <button class="tab" role="tab" id="tab-upload" aria-selected="false" type="button">My documents</button>
+    </div>
+
+    <div id="upload-card" class="card" hidden>
+      <label class="drop" id="drop" for="file-input">
+        <strong>Choose PDF or Word files</strong><br>
+        <span class="hint" id="upload-hint">or drop them here</span>
+      </label>
+      <input id="file-input" class="sr-only" type="file" accept=".pdf,.docx" multiple>
+      <ul class="file-list" id="file-list"></ul>
+      <div id="upload-error" class="error" role="alert" hidden style="margin-top:.7rem"></div>
+      <div id="upload-guest" class="notice" hidden style="margin-top:.7rem">Sign in with Google to upload your own documents. Guests can use the sample documents.</div>
+    </div>
+
+    <div class="card">
+      <div class="ask-row">
+        <label class="sr-only" for="question">Your question</label>
+        <textarea id="question" rows="1" placeholder="Ask a question about the documents" maxlength="1000"></textarea>
+        <button class="btn" id="ask-btn" type="button">Ask</button>
+      </div>
+      <div class="chips" id="examples"></div>
+      <div class="quota" id="quota"></div>
+    </div>
+
+    <div id="results" aria-live="polite"></div>
+  </main>
+
+  <footer class="site">
+    <div class="inner">
+      <span class="wordmark" style="font-size:1.2rem;color:#fff"><span>CiteWell</span></span>
+      <span class="grow"></span>
+      <a href="manifest.webmanifest" download="citewell-manifest.json">Download manifest</a>
+      <a id="api-docs-link" href="#" target="_blank" rel="noopener">API docs</a>
+      <span id="version"></span>
+    </div>
+  </footer>
+</section>
+
+<!-- ============================== ADMIN ============================== -->
+<section id="view-admin" hidden>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="wordmark"><span style="color:inherit">CiteWell admin</span></div>
+      <button class="btn small" id="admin-back" type="button">Back to app</button>
+      <button class="btn small" id="admin-logout" type="button">Sign out</button>
+    </div>
+  </header>
+  <main>
+    <div id="admin-error" class="error" role="alert" hidden></div>
+    <div class="stats" id="admin-stats"></div>
+    <div class="row-head"><h2>Feedback</h2><button class="btn small ghost" id="csv-btn" type="button">Download CSV</button></div>
+    <div class="table-wrap"><table><thead><tr><th>When</th><th>Rating</th><th>Mode</th><th>Who</th><th>Question</th><th>Answer</th></tr></thead><tbody id="fb-rows"></tbody></table></div>
+    <div class="row-head"><h2>Users</h2></div>
+    <div class="table-wrap"><table><thead><tr><th>Email</th><th>Name</th><th>Role</th><th>Sign-in</th><th>Created</th><th>Last login</th></tr></thead><tbody id="user-rows"></tbody></table></div>
+  </main>
+</section>
+
+<!-- ============================== SETTINGS ============================== -->
+<dialog id="settings">
+  <form method="dialog">
+    <h2 style="font-family:var(--serif);margin-bottom:.4rem">Settings</h2>
+    <p class="hint">Use your own free Groq key to remove the daily question limit. It stays in this browser tab only and is never saved on the server.</p>
+    <div class="field"><label for="groq-key">Groq API key</label>
+      <input id="groq-key" type="password" placeholder="gsk_..." autocomplete="off"></div>
+    <div style="display:flex;gap:.5rem;justify-content:flex-end;flex-wrap:wrap">
+      <button class="btn ghost small" id="groq-clear" type="button">Remove key</button>
+      <button class="btn small" id="groq-save" value="ok">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="config.js"></script>
+<script src="js/render.js"></script>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

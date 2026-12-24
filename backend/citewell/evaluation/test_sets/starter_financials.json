@@ -1,0 +1,62 @@
+[
+  {
+    "id": "fin_01",
+    "question": "What was Beacon Industries' net revenue in fiscal 2024?",
+    "expected_answer": "$3,150 million.",
+    "expected_source_doc": "sample_financial_statements.pdf",
+    "expected_clause_number": null,
+    "expected_keywords": [
+      "$3,150"
+    ]
+  },
+  {
+    "id": "fin_02",
+    "question": "What was Beacon Industries' gross profit in fiscal 2024?",
+    "expected_answer": "$1,890 million.",
+    "expected_source_doc": "sample_financial_statements.pdf",
+    "expected_clause_number": null,
+    "expected_keywords": [
+      "$1,890"
+    ]
+  },
+  {
+    "id": "fin_03",
+    "question": "How much cash and cash equivalents did Beacon Industries have in fiscal 2024?",
+    "expected_answer": "$920 million.",
+    "expected_source_doc": "sample_financial_statements.pdf",
+    "expected_clause_number": null,
+    "expected_keywords": [
+      "$920"
+    ]
+  },
+  {
+    "id": "fin_04",
+    "question": "What were Beacon Industries' total assets in fiscal 2024?",
+    "expected_answer": "$3,050 million.",
+    "expected_source_doc": "sample_financial_statements.pdf",
+    "expected_clause_number": null,
+    "expected_keywords": [
+      "$3,050"
+    ]
+  },
+  {
+    "id": "fin_05",
+    "question": "What were Beacon Industries' total liabilities in fiscal 2024?",
+    "expected_answer": "$1,180 million.",
+    "expected_source_doc": "sample_financial_statements.pdf",
+    "expected_clause_number": null,
+    "expected_keywords": [
+      "$1,180"
+    ]
+  },
+  {
+    "id": "fin_06",
+    "question": "What were Beacon Industries' total operating expenses in fiscal 2024?",
+    "expected_answer": "$1,080 million.",
+    "expected_source_doc": "sample_financial_statements.pdf",
+    "expected_clause_number": null,
+    "expected_keywords": [
+      "$1,080"
+    ]
+  }
+]

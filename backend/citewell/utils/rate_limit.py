@@ -13,7 +13,7 @@ Rather than letting evaluation runs fail partway through whenever the
 free-tier quota is hit, we retry with exponential backoff — a standard,
 expected pattern for any code calling a rate-limited external API. This is
 NOT unique to evaluation: production generation calls (e.g. from the
-Streamlit app, Phase 4) would benefit from the same handling, but it's
+API) would benefit from the same handling, but it's
 introduced here because evaluation is where the rate limit is first
 actually hit in this project, at our current free-tier usage level.
 """

@@ -3,12 +3,11 @@ Central configuration for Citewell.
 
 Every tunable decision in the system (models, chunking, retrieval, limits,
 storage locations) lives here and is read from environment variables, or
-from a `.env` file in the project root. Nothing sensitive is hard-coded,
+from a `.env` file in the backend folder. Nothing sensitive is hard-coded,
 and swapping a model or a path never requires touching pipeline logic.
 
 Settings that depend on environment variables are re-read by
-`reload_from_env()`, which the app calls after bridging Streamlit secrets
-into the environment (see citewell.services.secrets).
+`reload_from_env()` (used by tests and by the API on startup).
 """
 
 import logging
@@ -17,11 +16,12 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-# backend/citewell/config.py -> project root is three levels up from this file.
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+# backend/citewell/config.py -> the backend folder (the deployable unit) is two levels up.
+BACKEND_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = BACKEND_ROOT  # kept as an alias: storage paths are relative to the backend folder
 
 # A local .env is optional. In deployment, real environment variables or
-# Streamlit secrets are used instead, which makes this a safe no-op there.
+# the host's environment settings are used instead, which makes this a safe no-op there.
 load_dotenv(PROJECT_ROOT / ".env")
 
 
@@ -53,7 +53,7 @@ def _env_float(name: str, default: float) -> float:
 
 
 def _env_path(name: str, default: str) -> Path:
-    """Resolve a path setting; relative paths are relative to the project root."""
+    """Resolve a path setting; relative paths are relative to the backend folder."""
     path = Path(_env_str(name, default)).expanduser()
     return path if path.is_absolute() else PROJECT_ROOT / path
 
@@ -71,6 +71,12 @@ def _read_settings() -> dict:
         "LLM_MAX_RETRIES": _env_int("LLM_MAX_RETRIES", 3),
         # --- Embeddings (local, free) ---
         "EMBEDDING_MODEL": _env_str("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"),
+        # "auto" uses sentence-transformers when installed and falls back to the lighter ONNX
+        # runtime (fastembed) otherwise. The deployed image installs only fastembed, which
+        # avoids PyTorch's memory footprint on small hosts.
+        "EMBEDDING_BACKEND": _env_str("EMBEDDING_BACKEND", "auto").lower(),
+        # --- Retrieval strategy: "dense", "bm25" or "hybrid" (dense + keyword, rank-fused) ---
+        "RETRIEVAL_MODE": _env_str("RETRIEVAL_MODE", "dense").lower(),
         # --- Chunking ---
         "CHUNK_SIZE": _env_int("CHUNK_SIZE", 800),
         "CHUNK_OVERLAP": _env_int("CHUNK_OVERLAP", 120, minimum=0),
@@ -91,13 +97,6 @@ def _read_settings() -> dict:
         "MAX_PDF_PAGES": _env_int("MAX_PDF_PAGES", 600),
         "MAX_CONTEXT_CHARS_PER_CHUNK": _env_int("MAX_CONTEXT_CHARS_PER_CHUNK", 6000),
         "MAX_CONTEXT_CHARS_TOTAL": _env_int("MAX_CONTEXT_CHARS_TOTAL", 14000),
-        # Questions one browser session may ask using the server's shared key (protects a free quota).
-        # Visitors who paste their own key are not limited.
-        "MAX_QUESTIONS_PER_SESSION": _env_int("MAX_QUESTIONS_PER_SESSION", 30, minimum=0),  # 0 = unlimited
-        # Signed-in visitors get a higher cap. A cap is per browser session, not a per-account quota.
-        "MAX_QUESTIONS_SIGNED_IN": _env_int("MAX_QUESTIONS_SIGNED_IN", 100, minimum=0),
-        # When true, visitors must sign in before asking anything (needs sign-in to be configured).
-        "REQUIRE_LOGIN": _env_bool("REQUIRE_LOGIN", False),
         # --- Logging ---
         "LOG_LEVEL": _env_str("LOG_LEVEL", "INFO").upper(),
     }
@@ -108,11 +107,11 @@ globals().update(_read_settings())
 
 
 def reload_from_env() -> None:
-    """Re-read environment-dependent settings (e.g. after secrets are bridged)."""
+    """Re-read environment-dependent settings (used by tests and when the environment changes)."""
     globals().update(_read_settings())
 
 
-# --- Storage locations (relative paths resolve against the project root) ---
+# --- Storage locations (relative paths resolve against the backend folder) ---
 STORAGE_DIR = _env_path("STORAGE_DIR", "storage")
 SAMPLE_DOCS_DIR = _env_path("SAMPLE_DOCS_DIR", "storage/sample_docs")
 VECTORSTORE_DIR = _env_path("VECTORSTORE_DIR", "storage/index")

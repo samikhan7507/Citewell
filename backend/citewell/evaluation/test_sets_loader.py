@@ -2,7 +2,7 @@
 Test set loading for Citewell's evaluation layer.
 
 WHY A DATACLASS + LOADER INSTEAD OF JUST READING JSON INLINE WHEREVER NEEDED:
-Days 2-4 of Phase 2 (retrieval metrics, faithfulness scoring, the eval
+The evaluation modules (retrieval metrics, faithfulness scoring, the eval
 runner) all need the same test set data in the same shape. Centralizing
 loading here means:
   1. One place to change if the schema evolves (e.g. adding a difficulty
@@ -73,7 +73,7 @@ def load_all_test_sets(test_sets_dir: Optional[Path] = None) -> List[EvalItem]:
     if not all_items:
         raise ValueError(f"No test set JSON files found in {test_sets_dir}")
 
-    # IDs should be unique across all test sets combined, since Day 4's
+    # IDs should be unique across all test sets combined, since the eval runner's
     # report will reference results by ID.
     ids = [item.id for item in all_items]
     duplicates = {i for i in ids if ids.count(i) > 1}

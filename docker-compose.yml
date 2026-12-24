@@ -1,0 +1,23 @@
+# Run the whole stack locally:  docker compose up --build
+#   API       http://localhost:8000   (docs at /docs)
+#   Frontend  http://localhost:5173
+# Reads backend/.env (copy backend/.env.example first).
+services:
+  api:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      FRONTEND_ORIGINS: http://localhost:5173
+      DATABASE_PATH: storage/data/citewell.db
+    ports: ["8000:8000"]
+    volumes:
+      - citewell-data:/app/storage/data
+    restart: unless-stopped
+  web:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    ports: ["5173:80"]
+    depends_on: [api]
+volumes:
+  citewell-data:

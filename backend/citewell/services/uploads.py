@@ -56,7 +56,7 @@ def uploaded_files_signature(uploaded_files) -> tuple:
     """
     An order-independent fingerprint (name + size) of the upload set, so the
     index is only rebuilt when the files actually change, not on every
-    Streamlit rerun.
+    UI re-render.
     """
     return tuple(sorted((f.name, f.size) for f in uploaded_files))
 
@@ -102,7 +102,7 @@ def process_uploads(
     Build a retriever from uploaded files and report what happened.
 
     Accepts any objects exposing `.name`, `.size` and `.getbuffer()` (which is
-    what Streamlit's UploadedFile provides), so it is testable with fakes.
+    what common upload wrappers provide), so it is testable with fakes.
     Raises UploadError if nothing usable could be extracted.
     """
     _check_batch(uploaded_files)

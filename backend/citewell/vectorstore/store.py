@@ -77,9 +77,9 @@ class VectorStore:
         self.index.add(embeddings)
         self.chunks.extend(chunks)
 
-    def search(self, query_embedding: np.ndarray, top_k: int = None) -> List[Tuple[Chunk, float]]:
-        """Return (Chunk, cosine similarity) pairs, best first."""
-        top_k = top_k or config.TOP_K
+    def search_indices(self, query_embedding: np.ndarray, top_k: int = None) -> List[Tuple[int, float]]:
+        """Return (chunk index, cosine similarity) pairs, best first."""
+        top_k = config.TOP_K if top_k is None else top_k
 
         if self.index.ntotal == 0:
             return []
@@ -87,13 +87,17 @@ class VectorStore:
         query_embedding = np.ascontiguousarray(query_embedding.reshape(1, -1).astype("float32"))
         k = min(top_k, self.index.ntotal)
         scores, indices = self.index.search(query_embedding, k)
+        # FAISS pads with -1 when fewer than k results exist
+        return [(int(idx), float(score)) for score, idx in zip(scores[0], indices[0]) if idx != -1]
 
-        results = []
-        for score, idx in zip(scores[0], indices[0]):
-            if idx == -1:
-                continue  # FAISS pads with -1 when fewer than k results exist
-            results.append((self.chunks[idx], float(score)))
-        return results
+    def search(self, query_embedding: np.ndarray, top_k: int = None) -> List[Tuple[Chunk, float]]:
+        """Return (Chunk, cosine similarity) pairs, best first."""
+        return [(self.chunks[idx], score) for idx, score in self.search_indices(query_embedding, top_k)]
+
+    def cosine_scores(self, query_embedding: np.ndarray, indices: List[int]) -> List[float]:
+        """Cosine similarity between the query and specific stored chunks (vectors are unit length)."""
+        query = np.asarray(query_embedding, dtype="float32").reshape(-1)
+        return [float(np.dot(self.index.reconstruct(int(i)), query)) for i in indices]
 
     def save(self, directory: str | Path = None) -> None:
         """

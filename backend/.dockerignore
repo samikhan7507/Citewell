@@ -1,0 +1,10 @@
+.env
+.git
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+tests/
+storage/index/
+storage/*.db
+storage/eval_results/

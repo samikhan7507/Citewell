@@ -1,0 +1,22 @@
+# Runtime dependencies for the API (this is what the Docker image and Render install).
+# Embeddings run on the ONNX runtime (fastembed), so there is no PyTorch: a much smaller
+# image and about a third of the memory. For local experiments with other embedding models,
+# install requirements-full.txt instead.
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+python-multipart>=0.0.9
+pydantic>=2.7,<3
+PyJWT>=2.8,<3
+python-dotenv>=1.0,<2
+
+fastembed>=0.4,<1
+faiss-cpu>=1.8,<2
+numpy>=1.26,<3
+
+groq>=0.11,<1
+httpx>=0.27,<1
+
+pypdf>=4.0,<7
+pdfplumber>=0.11,<1
+python-docx>=1.1,<2
+langchain-text-splitters>=0.2,<1

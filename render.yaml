@@ -1,0 +1,67 @@
+# Render Blueprint: deploys the API and the website as two separate services.
+# Render dashboard -> New -> Blueprint -> pick this repo. Then fill in the prompted values
+# (see README, "Deploy"). Order matters for two values:
+#   1. deploy; copy the API's URL           -> set CITEWELL_API on the website, redeploy it
+#   2. copy the website's URL               -> set FRONTEND_ORIGINS on the API
+services:
+  # ------------------------------------------------------------ API (backend)
+  - type: web
+    name: citewell-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free              # free sleeps when idle and loses its database on restart; see README to keep data
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        sync: false         # your admin email
+      - key: ADMIN_PASSWORD
+        sync: false         # your admin password (stored only as a hash)
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: FRONTEND_ORIGINS
+        sync: false         # the website URL below, e.g. https://citewell.onrender.com
+      - key: MAX_UPLOAD_FILES
+        value: "3"
+      - key: MAX_UPLOAD_MB
+        value: "15"
+      - key: RETRIEVAL_MODE
+        value: dense
+      - key: LOG_LEVEL
+        value: INFO
+    # To keep users and feedback across restarts, move to a paid plan, then uncomment:
+    #   disk: { name: citewell-data, mountPath: /app/storage/data, sizeGB: 1 }
+    # and add the env var  DATABASE_PATH=storage/data/citewell.db
+
+  # ------------------------------------------------------------ website (frontend)
+  - type: web
+    name: citewell
+    runtime: static
+    rootDir: frontend
+    # Writes the API address into config.js at build time.
+    buildCommand: printf 'window.CITEWELL_API = "%s";\n' "$CITEWELL_API" > config.js
+    staticPublishPath: .
+    envVars:
+      - key: CITEWELL_API
+        sync: false         # the API URL above, e.g. https://citewell-api.onrender.com
+    headers:
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache
+      - path: /config.js
+        name: Cache-Control
+        value: no-cache
+      - path: /manifest.webmanifest
+        name: Content-Type
+        value: application/manifest+json
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin

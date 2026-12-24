@@ -1,15 +1,49 @@
-name: tests
-on: [push, pull_request]
+name: CI
+
+on:
+  push:
+  pull_request:
 
 jobs:
-  test:
+  backend:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
-      - run: pip install -r requirements-dev.txt
-      # Fast, network-independent tests only; integration tests download models or call APIs.
-      - run: pytest -m "not integration" -q
+          cache-dependency-path: backend/requirements-dev.txt
+      - name: Install
+        run: pip install -r requirements-dev.txt
+      - name: Lint
+        run: ruff check .
+      - name: "Tests (fast, no model download, no network)"
+        run: python -m pytest -m "not integration" -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax check
+        run: for f in js/*.js sw.js config.js; do node --check "$f"; done
+      - name: Unit tests
+        run: npm test
+      - name: "Manifest is valid JSON with required fields"
+        run: node -e "const m=JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8'));for(const k of ['name','start_url','display','icons'])if(!m[k])throw new Error('missing '+k);console.log('manifest ok')"
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: "Build the API image (also builds the sample index)"
+        run: docker build -t citewell-api backend

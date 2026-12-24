@@ -1,86 +1,99 @@
 """
-Embedding generation for Citewell.
+Embedding generation for CiteWell.
 
-WHY A WRAPPER CLASS INSTEAD OF CALLING sentence-transformers DIRECTLY:
-The rest of the pipeline (vectorstore, retrieval) should depend on a stable
-interface — "give me a list of texts, get back vectors" — not on the
-specific embedding library or model in use. This is what lets us swap in
-OpenAI embeddings, or a different local model, for Phase 3's benchmarking
-without touching any other file. It also gives us one place to handle
-batching and normalization consistently.
+The rest of the pipeline (vector store, retrieval) depends on a stable interface, "give me texts,
+get back L2-normalised vectors", not on a specific library. Two interchangeable backends sit
+behind it:
 
-WHY sentence-transformers/all-MiniLM-L6-v2 AS THE DEFAULT:
-  - Free and fully local — no API key, no per-token cost, no network
-    dependency once the model is downloaded (~80MB, cached after first run).
-  - Fast on CPU — this matters for a portfolio project people will actually
-    run/demo, not just a benchmark environment with a GPU.
-  - 384-dimensional output keeps the FAISS index small and fast to search.
-  - Widely used as a strong baseline in retrieval literature, so results
-    are easy to sanity-check and explain.
-The tradeoff (discussed further in Phase 3) is that larger/proprietary
-models like OpenAI's text-embedding-3-large generally score higher on
-retrieval benchmarks — we'll quantify that gap directly with real metrics
-rather than asserting it.
+  * sentence-transformers (PyTorch): the reference implementation, used for local work and for
+    the embedding-model comparison, where larger models are tried.
+  * fastembed (ONNX runtime): the same MiniLM model without PyTorch. Far smaller to install and
+    lighter on memory, which is what lets the API run on a small Render instance.
+
+WHY all-MiniLM-L6-v2 AS THE DEFAULT:
+  - Free and local: no API key, no per-token cost, cached after the first download (~90 MB).
+  - Fast on CPU, and 384 dimensions keep the FAISS index small.
+  - A widely used baseline, so results are easy to sanity-check.
+The trade-off against larger models is measured, not assumed: see
+scripts/run_embedding_comparison.py.
 """
 
 from typing import List
+
 import numpy as np
-from sentence_transformers import SentenceTransformer
 
 from citewell import config
+
+BACKENDS = ("auto", "sentence-transformers", "fastembed")
+
+
+def _l2_normalise(vectors: np.ndarray) -> np.ndarray:
+    norms = np.linalg.norm(vectors, axis=1, keepdims=True)
+    return vectors / np.clip(norms, 1e-12, None)
+
+
+def resolve_backend(requested: str) -> str:
+    """Turn "auto" into a concrete backend, based on what is installed."""
+    if requested not in BACKENDS:
+        raise ValueError(f"EMBEDDING_BACKEND must be one of {BACKENDS}, got {requested!r}.")
+    if requested != "auto":
+        return requested
+    try:
+        import sentence_transformers  # noqa: F401
+        return "sentence-transformers"
+    except ImportError:
+        return "fastembed"
 
 
 class Embedder:
     """
-    Wraps a sentence-transformers model behind a stable embed_texts() interface.
+    Wraps an embedding model behind embed_texts() / embed_query().
 
-    Loading the model happens once, in __init__ — NOT per call — since model
-    loading is the expensive part (~1-2 seconds). Reusing one Embedder
-    instance across many embed_texts() calls (e.g. once per pipeline run)
-    is the intended usage pattern.
+    The model loads once, in __init__, not per call: loading is the expensive part. Create one
+    Embedder and reuse it.
     """
 
-    def __init__(self, model_name: str = None):
+    def __init__(self, model_name: str = None, backend: str = None):
         self.model_name = model_name or config.EMBEDDING_MODEL
-        self._model = SentenceTransformer(self.model_name)
-        # get_embedding_dimension() is the current method name (sentence-transformers
-        # >= ~3.x renamed it from get_sentence_embedding_dimension()); fall back for
-        # older installed versions so this works across environments.
-        if hasattr(self._model, "get_embedding_dimension"):
-            self.embedding_dim = self._model.get_embedding_dimension()
+        self.backend = resolve_backend((backend or config.EMBEDDING_BACKEND).lower())
+
+        if self.backend == "sentence-transformers":
+            from sentence_transformers import SentenceTransformer
+
+            self._model = SentenceTransformer(self.model_name)
+            # Newer releases renamed the method; support both.
+            if hasattr(self._model, "get_embedding_dimension"):
+                self.embedding_dim = self._model.get_embedding_dimension()
+            else:
+                self.embedding_dim = self._model.get_sentence_embedding_dimension()
         else:
-            self.embedding_dim = self._model.get_sentence_embedding_dimension()
+            from fastembed import TextEmbedding
+
+            self._model = TextEmbedding(model_name=self.model_name)
+            self.embedding_dim = len(next(iter(self._model.embed(["dimension probe"]))))
 
     def embed_texts(self, texts: List[str], batch_size: int = 32, show_progress: bool = False) -> np.ndarray:
         """
-        Embed a list of texts into a (n_texts, embedding_dim) numpy array.
+        Embed texts into an (n_texts, embedding_dim) float32 array of unit-length vectors.
 
-        Batching (rather than one-at-a-time calls) is what makes this fast
-        for a full document's worth of chunks — sentence-transformers
-        parallelizes within a batch on CPU.
-
-        normalize_embeddings=True is important: it L2-normalizes each
-        vector so that cosine similarity search (used later in FAISS)
-        reduces to a simple dot product, which is both faster and what
-        FAISS's IndexFlatIP expects.
+        Vectors are L2-normalised so cosine similarity is a plain dot product, which is exactly
+        what FAISS's IndexFlatIP computes.
         """
         if not texts:
             return np.zeros((0, self.embedding_dim), dtype="float32")
 
-        embeddings = self._model.encode(
-            texts,
-            batch_size=batch_size,
-            show_progress_bar=show_progress,
-            normalize_embeddings=True,
-            convert_to_numpy=True,
-        )
-        return embeddings
+        if self.backend == "sentence-transformers":
+            return self._model.encode(
+                texts,
+                batch_size=batch_size,
+                show_progress_bar=show_progress,
+                normalize_embeddings=True,
+                convert_to_numpy=True,
+            )
+
+        vectors = np.array(list(self._model.embed(texts, batch_size=batch_size)), dtype="float32")
+        return _l2_normalise(vectors).astype("float32")
 
     def embed_query(self, query: str) -> np.ndarray:
-        """
-        Embed a single query string. Kept as a separate method (rather than
-        making callers wrap a single string in a list) because query
-        embedding is a distinct, frequent operation in the retrieval path
-        and deserves a clear, purpose-named entry point.
-        """
+        """Embed a single query string (a distinct, frequent operation in the retrieval path)."""
         return self.embed_texts([query])[0]

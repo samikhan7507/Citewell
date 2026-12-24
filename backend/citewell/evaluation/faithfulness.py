@@ -3,7 +3,7 @@ Answer faithfulness scoring for Citewell's evaluation layer, using an
 LLM-as-judge approach.
 
 WHY FAITHFULNESS MATTERS MORE THAN "DOES THE ANSWER SOUND RIGHT":
-Retrieval metrics (Day 2) tell us whether the RIGHT CONTEXT was found.
+Retrieval metrics tell us whether the RIGHT CONTEXT was found.
 Faithfulness tells us something different and equally important: given
 that context, did the LLM actually stick to it, or did it add a plausible-
 sounding detail that isn't actually in the source? For legal/financial
@@ -25,7 +25,7 @@ stronger model as judge, which we call out as a Future Improvement.
 
 WHY THE JUDGE PROMPT ASKS FOR STRUCTURED JSON, NOT FREE TEXT:
 We need to aggregate scores across the eval set and flag specific
-unsupported claims for manual review (Day 4's report). Free-text judge
+unsupported claims for manual review (the evaluation report). Free-text judge
 output would require additional parsing/guessing; asking directly for a
 JSON object with a numeric score and an explicit list of unsupported
 claims makes the output immediately usable and testable.

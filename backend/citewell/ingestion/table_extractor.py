@@ -35,7 +35,7 @@ each table as a single chunk (rather than splitting rows into separate
 chunks) preserves the full header-to-value context a question about the
 table would need.
 
-WHY WE DETECT A HEADING ABOVE EACH TABLE (real-world finding, Phase 4):
+WHY WE DETECT A HEADING ABOVE EACH TABLE (a real-world finding):
 Testing against a real annual report surfaced a genuine problem our
 synthetic test PDF never exercised: many real financial documents place
 TWO side-by-side tables labeled only by a short heading sitting above the
@@ -171,7 +171,7 @@ def _summarize_row_labels(table: List[List], max_labels: int = 6) -> str:
     Build a natural-language summary of a table's row labels (its first
     column), e.g. "Net revenue, Cost of revenue, Gross profit, ... Net income".
 
-    WHY THIS EXISTS (a real Phase 3 finding):
+    WHY THIS EXISTS (a real-world finding):
     A bare markdown table like "| Net income | $645 | $560 |" has very
     little natural-language overlap with a question like "What was the
     net income for fiscal 2024?" — embedding models are trained
@@ -181,7 +181,7 @@ def _summarize_row_labels(table: List[List], max_labels: int = 6) -> str:
     embedding real semantic signal to match against, without altering the
     underlying markdown grid the LLM reads for exact figures.
 
-    WHY THE LABEL LIST IS CAPPED (a real Phase 4 finding, from testing
+    WHY THE LABEL LIST IS CAPPED (a real-world finding, from testing
     against an actual annual report rather than only our small synthetic
     test table): a real-world financial table can have far more line
     items than our test fixtures did. An uncapped label list can grow long

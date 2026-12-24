@@ -22,10 +22,8 @@ We implement:
      long (so a single giant chunk doesn't blow past a reasonable token
      budget for the LLM context window).
 
-Being able to explain WHY the clause-aware approach exists — and show it
-side by side with the naive baseline — is a strong, concrete talking point
-for interviews: it shows domain-aware engineering, not just calling a
-library function.
+scripts/run_ablation.py compares the two strategies side by side on the
+labelled questions, so the benefit is measured rather than assumed.
 """
 
 import re
@@ -74,8 +72,8 @@ def recursive_chunk(
     reach for first, which makes it a fair comparison baseline against the
     clause-aware strategy below.
     """
-    chunk_size = chunk_size or config.CHUNK_SIZE
-    chunk_overlap = chunk_overlap or config.CHUNK_OVERLAP
+    chunk_size = config.CHUNK_SIZE if chunk_size is None else chunk_size
+    chunk_overlap = config.CHUNK_OVERLAP if chunk_overlap is None else chunk_overlap
 
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=chunk_size,
@@ -123,8 +121,8 @@ def clause_aware_chunk(
     This graceful fallback means clause_aware_chunk() still handles
     financial narrative pages and other documents without numbered clauses.
     """
-    max_chunk_size = max_chunk_size or config.CHUNK_SIZE
-    chunk_overlap = chunk_overlap or config.CHUNK_OVERLAP
+    max_chunk_size = config.CHUNK_SIZE if max_chunk_size is None else max_chunk_size
+    chunk_overlap = config.CHUNK_OVERLAP if chunk_overlap is None else chunk_overlap
 
     fallback_splitter = RecursiveCharacterTextSplitter(
         chunk_size=max_chunk_size,

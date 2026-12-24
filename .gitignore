@@ -1,22 +1,22 @@
-# Secrets and local config
+# secrets and local state
 .env
-.streamlit/secrets.toml
+*.env
+!.env.example
+backend/storage/index/
+backend/storage/*.db
+backend/storage/*.db-*
+backend/storage/eval_results/
 
-# Python
+# python
 __pycache__/
-*.py[cod]
+*.pyc
 .pytest_cache/
-venv/
+.ruff_cache/
 .venv/
+venv/
 
-# Generated at runtime
-storage/index/
-storage/*.db
-storage/*.db-wal
-storage/*.db-shm
-storage/eval_results/
-
-# OS / editor
+# node / editors / OS
+node_modules/
 .DS_Store
 .idea/
 .vscode/

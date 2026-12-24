@@ -3,7 +3,7 @@ Answer generation for Citewell, using Groq's hosted LLM inference.
 
 WHY GROQ:
 Groq's free tier offers fast inference (LPU hardware, not GPU) on strong
-open models (Llama 3.x) at no cost for portfolio-scale usage. This keeps
+open models (the default is gpt-oss-120b) at no cost for portfolio-scale usage. This keeps
 the project deployable and demo-able without anyone (including you) paying
 for API credits, while still using a genuinely capable model — not a toy.
 
@@ -118,12 +118,12 @@ def _format_source_label(result: RetrievalResult, index: int) -> str:
             clause_desc += f" ({clause_title})"
         location = f"{clause_desc}, {location}"
     elif table_index:
-        # Table chunks (Phase 3) have no clause number — cite them as
+        # Table chunks have no clause number — cite them as
         # "Table N, page P" instead, so a financial-statement answer
         # points to the actual table rather than an unhelpful bare page
         # number (which reads as if it came from ordinary prose).
         #
-        # WHEN A HEADING WAS DETECTED (Phase 4 finding, real-world PDFs):
+        # WHEN A HEADING WAS DETECTED (a finding from real-world PDFs):
         # some financial documents place two structurally-identical
         # tables on the same page, distinguished only by a short heading
         # above each (e.g. "GAAP" vs "Non-GAAP" results). Without
@@ -131,7 +131,7 @@ def _format_source_label(result: RetrievalResult, index: int) -> str:
         # — and both correct — figures (e.g. GAAP vs Non-GAAP net income)
         # look like an unexplained data conflict rather than two
         # deliberately different reporting bases. See
-        # src/ingestion/table_extractor.py's _find_heading_above_table.
+        # citewell/ingestion/table_extractor.py's _find_heading_above_table.
         table_desc = f"Table {table_index}"
         if table_heading:
             table_desc += f" ({table_heading})"
