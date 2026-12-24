@@ -38,7 +38,8 @@ def _make_result(source, clause_number, text="chunk text", score=0.9):
 
 @patch("citewell.evaluation.run_eval._build_pipeline")
 @patch("citewell.evaluation.run_eval.load_all_test_sets")
-def test_run_full_evaluation_produces_correct_aggregate_metrics(mock_load_items, mock_build_pipeline):
+@patch("citewell.evaluation.run_eval.load_unanswerable", return_value=[])
+def test_run_full_evaluation_produces_correct_aggregate_metrics(mock_load_items, mock_build_pipeline, _mock_unans):
     items = [_make_item("q1", "lease.pdf", "3"), _make_item("q2", "loan.pdf", "2")]
     mock_load_items.return_value = items
 
@@ -69,7 +70,8 @@ def test_run_full_evaluation_produces_correct_aggregate_metrics(mock_load_items,
 
 @patch("citewell.evaluation.run_eval._build_pipeline")
 @patch("citewell.evaluation.run_eval.load_all_test_sets")
-def test_run_full_evaluation_links_retrieval_rank_to_correct_item(mock_load_items, mock_build_pipeline):
+@patch("citewell.evaluation.run_eval.load_unanswerable", return_value=[])
+def test_run_full_evaluation_links_retrieval_rank_to_correct_item(mock_load_items, mock_build_pipeline, _mock_unans):
     """
     The key correctness property of the report: each ItemReport's
     retrieval_rank must correspond to THAT item's question, not get mixed
