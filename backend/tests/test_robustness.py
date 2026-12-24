@@ -1,11 +1,9 @@
 """Tests for input validation, error handling and output safety added in the rebuild."""
 
 import io
-import time
 from unittest.mock import MagicMock, patch
 
 import httpx
-import numpy as np
 import pytest
 from docx import Document as DocxDocument
 

@@ -10,8 +10,6 @@ real vectors to verify chunk-set composition.
 """
 
 from pathlib import Path
-from unittest.mock import MagicMock
-import numpy as np
 
 from citewell.ingestion.loaders import load_documents_from_dir
 from citewell.ingestion.table_extractor import extract_tables_from_dir
@@ -26,7 +24,7 @@ def test_table_pages_are_correctly_identified_for_exclusion():
     single page should be identified as a table page, while the 10-K's
     page (pure prose, no real tables) should not be.
     """
-    pages = load_documents_from_dir(SAMPLE_DIR)
+    load_documents_from_dir(SAMPLE_DIR)
     table_chunks = extract_tables_from_dir(SAMPLE_DIR)
 
     table_pages = {(c.source, c.page_number) for c in table_chunks}

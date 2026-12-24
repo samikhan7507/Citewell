@@ -9,7 +9,6 @@ is what produces the actual numbers for the README.
 """
 
 import json
-import time
 import tempfile
 from pathlib import Path
 from unittest.mock import MagicMock, patch

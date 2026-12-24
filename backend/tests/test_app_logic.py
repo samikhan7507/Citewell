@@ -74,8 +74,6 @@ def test_build_retriever_from_uploads_processes_a_real_pdf():
 
 def test_build_retriever_from_uploads_raises_clear_error_for_empty_extraction():
     """A file with no extractable text should raise a clear error, not a silent empty index."""
-    import tempfile
-    empty_pdf_path = None
     try:
         # A zero-byte "pdf" will fail extraction — this test just confirms
         # our code raises a clear ValueError rather than propagating a
