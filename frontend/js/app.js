@@ -22,8 +22,7 @@
   }
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
-  const isMobileUA = () => /android|iphone|ipad|ipod/i.test(navigator.userAgent);
-  const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   const docUrl = (name) => A.base + "/api/samples/" + encodeURIComponent(name);
 
   // ------------------------------------------------------------------ server wake-up
@@ -220,7 +219,7 @@
 
     try {
       const r = await A.ask({ question, mode, session_id: mode === "upload" ? state.upload.session_id : null });
-      const link = mode === "sample" ? (e) => docUrl(e.source) + "#page=" + (e.page || 1) : null;
+      const link = mode === "sample" ? (e) => (e.source ? docUrl(e.source) + "#page=" + (e.page || 1) : "") : null;
       box.innerHTML = '<div class="q-bubble"></div><div class="answer">' + R.formatAnswer(r.answer) + "</div>" + R.evidenceHtml(r.evidence, link) +
         '<div class="rate" data-answer="' + R.escapeHtml(r.answer_id) + '"><span>Was this helpful?</span>' +
         '<button class="btn secondary small" data-rate="up" type="button">Helpful</button><button class="btn secondary small" data-rate="down" type="button">Not helpful</button></div>' +
@@ -287,20 +286,30 @@
   function openMenu() { $("view-app").classList.add("menu-open"); $("scrim").hidden = false; }
   function closeMenu() { $("view-app").classList.remove("menu-open"); $("scrim").hidden = true; }
 
-  // ONE install entry. Desktop Chrome and Edge already show their own install icon in the address bar, so ours
-  // appears only where the browser offers nothing: iPhone/iPad (Add to Home Screen) and Android.
+  // ONE install option, shown wherever the app can be installed: laptops (Chrome, Edge), Android, and iPhone/iPad
+  // (where it explains Add to Home Screen). It sits in the sidebar, and on the sign-in page before you log in.
   function updateInstall() {
-    $("install-btn").hidden = isStandalone() || !(isIOS() || (isMobileUA() && state.installEvent));
+    const canInstall = !isStandalone() && (!!state.installEvent || isIOS());
+    $("install-btn").hidden = !canInstall;
+    $("install-login").hidden = !canInstall;
+  }
+
+  async function runInstall() {
+    closeMenu();
+    if (state.installEvent) {
+      const event = state.installEvent;
+      event.prompt();
+      try { await event.userChoice; } catch (e) { /* dismissed */ }
+      state.installEvent = null; updateInstall();
+    } else if (isIOS()) toast("Tap the Share button, then Add to Home Screen.");
   }
 
   function setupInstall() {
     window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); state.installEvent = e; updateInstall(); });
     window.addEventListener("appinstalled", () => { state.installEvent = null; updateInstall(); toast("CiteWell was installed."); });
-    $("install-btn").addEventListener("click", async () => {
-      closeMenu();
-      if (state.installEvent) { state.installEvent.prompt(); await state.installEvent.userChoice; state.installEvent = null; updateInstall(); }
-      else if (isIOS()) toast("Tap the Share button, then Add to Home Screen.");
-    });
+    $("install-btn").addEventListener("click", runInstall);
+    $("install-login").addEventListener("click", runInstall);
+    updateInstall();
   }
 
   // ------------------------------------------------------------------ wiring

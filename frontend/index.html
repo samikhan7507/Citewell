@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>CiteWell: ask your documents, every answer cited</title>
   <meta name="description" content="Ask your contracts and financial filings anything. Every answer shows exactly where it came from.">
-  <meta name="theme-color" content="#1C1917">
+  <meta name="theme-color" content="#FBF8F2">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="icons/logo.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="CiteWell">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
@@ -37,38 +37,70 @@
   <symbol id="i-install" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
   <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1"/><path d="M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.400-1 1-1 1.700M12 17h.01"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M10 10v9"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="i-pdf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
 </svg>
 
 <!-- ============================== SIGN IN ============================== -->
 <section id="view-login" class="auth" hidden>
-  <div class="auth-card">
-    <div class="brand brand-light">
-      <svg class="logo" aria-hidden="true"><use href="#logo-mark"/></svg>
-      <span class="brand-name">CiteWell</span>
+  <div class="auth-info">
+    <div class="info-inner">
+      <span class="kicker">Document Q&amp;A with citations</span>
+      <p class="hero">Ask your contracts and financial filings anything.</p>
+      <p class="lead">CiteWell answers only from the documents you give it, and shows the exact passage behind every claim.</p>
+
+      <ul class="features">
+        <li class="feature"><span class="feature-ico"><svg class="ico"><use href="#i-link"/></svg></span>
+          <div><b>Every answer is cited</b><span>Numbered marks link to the passage and page the answer came from.</span></div></li>
+        <li class="feature"><span class="feature-ico"><svg class="ico"><use href="#i-help"/></svg></span>
+          <div><b>Says when it does not know</b><span>If the answer is not in your documents, it tells you instead of guessing.</span></div></li>
+        <li class="feature"><span class="feature-ico"><svg class="ico"><use href="#i-table"/></svg></span>
+          <div><b>Built for contracts and filings</b><span>Leases and loans are read clause by clause, and tables stay tables.</span></div></li>
+        <li class="feature"><span class="feature-ico"><svg class="ico"><use href="#i-lock"/></svg></span>
+          <div><b>Your files stay private</b><span>Uploads are read in memory for your session and never saved.</span></div></li>
+      </ul>
+
+      <div class="demo-card" aria-hidden="true">
+        <div class="demo-q">What is the monthly rent and when is it due?</div>
+        <div class="demo-a">The lease specifies a monthly rent of <b>$2,400.00</b>, due on the 1st day of each month <sup class="ref">1</sup></div>
+        <div class="demo-src"><span class="n">1</span><span>sample_lease_agreement.pdf, Clause 3 (RENT), page 1</span></div>
+      </div>
     </div>
-    <h1>Sign in</h1>
-    <p class="sub">Ask your contracts and filings anything. Every answer shows where it came from.</p>
+  </div>
 
-    <div id="login-error" class="alert" role="alert" hidden></div>
+  <div class="auth-side">
+    <div class="auth-card">
+      <div class="brand brand-light">
+        <svg class="logo" aria-hidden="true"><use href="#logo-mark"/></svg>
+        <span class="brand-name">CiteWell</span>
+      </div>
+      <h1>Sign in</h1>
+      <p class="sub">Ask your contracts and filings anything. Every answer shows where it came from.</p>
 
-    <div id="google-wrap">
-      <div id="google-slot" class="google-slot"></div>
-      <p id="google-missing" class="hint center" hidden>Google sign-in is not set up on this server yet.</p>
+      <div id="login-error" class="alert" role="alert" hidden></div>
+
+      <div id="google-wrap">
+        <div id="google-slot" class="google-slot"></div>
+        <p id="google-missing" class="hint center" hidden>Google sign-in is not set up on this server yet.</p>
+      </div>
+
+      <div class="divider" id="login-divider"><span>or</span></div>
+
+      <form id="admin-form" autocomplete="on">
+        <div class="field"><label for="admin-email">Email</label>
+          <input id="admin-email" name="email" type="email" autocomplete="username" inputmode="email" required></div>
+        <div class="field"><label for="admin-password">Password</label>
+          <input id="admin-password" name="password" type="password" autocomplete="current-password" required></div>
+        <button class="btn primary block" type="submit" id="admin-submit">Sign in</button>
+      </form>
+
+      <button class="btn text block" id="guest-btn" type="button">Continue as guest</button>
+      <button class="btn text block" id="install-login" type="button" hidden>Install app</button>
+      <p class="fine">Guests can try the sample documents. Sign in with Google to upload your own. Uploaded files are read in memory and never saved.</p>
     </div>
-
-    <div class="divider" id="login-divider"><span>or</span></div>
-
-    <form id="admin-form" autocomplete="on">
-      <div class="field"><label for="admin-email">Email</label>
-        <input id="admin-email" name="email" type="email" autocomplete="username" inputmode="email" required></div>
-      <div class="field"><label for="admin-password">Password</label>
-        <input id="admin-password" name="password" type="password" autocomplete="current-password" required></div>
-      <button class="btn primary block" type="submit" id="admin-submit">Sign in</button>
-    </form>
-
-    <button class="btn text block" id="guest-btn" type="button">Continue as guest</button>
-    <p class="fine">Guests can try the sample documents. Sign in with Google to upload your own. Uploaded files are read in memory and never saved.</p>
   </div>
 </section>
 
@@ -95,7 +127,6 @@
       </div>
       <button class="nav-item" id="logout-btn" type="button"><svg class="ico"><use href="#i-logout"/></svg><span>Sign out</span></button>
       <div class="side-links">
-        <a href="manifest.webmanifest" download="citewell-manifest.json">Manifest</a>
         <a id="api-docs-link" href="#" target="_blank" rel="noopener">API docs</a>
         <span id="version"></span>
       </div>

@@ -53,14 +53,30 @@ Open the website link. You should see the login page with the Google button.
 
 ## 5. Use it on your phone and laptop
 
-Just open the website link on any device.
+Just open the website link on any device, then click **Install app** (sidebar, or the sign-in page).
 
-* **Laptop (Chrome/Edge)**: click the install icon at the right end of the address bar.
-* **Android / Chrome**: tap **Install app** in the menu (the app's sidebar also shows an **Install app** entry).
-* **iPhone / Safari**: Share -> **Add to Home Screen** (the sidebar shows a reminder).
+* **Laptop (Chrome/Edge)** and **Android**: one click or tap, then confirm.
+* **iPhone / Safari**: the button shows the steps: Share -> **Add to Home Screen**.
 
-It then opens full screen like a normal app, with its own icon. The sidebar's **Manifest** link gives you
-the `manifest.webmanifest` (the file that makes it installable).
+It then opens full screen like a normal app, with its own icon.
+
+## 6. Updating a site that is already live
+
+Each change you download lives in one of the two folders, and **each folder is its own Render service**:
+
+| You changed | Copy into your repo | Render redeploys |
+|---|---|---|
+| anything in `frontend/` | the whole `frontend/` folder | the website (`citewell`) |
+| anything in `backend/` (for example `app/main.py`) | the changed files | the API (`citewell-api`) |
+
+Then `git add . && git commit -m "update" && git push`. Both services have auto-deploy on, so they rebuild by
+themselves. If one does not, open it on Render -> **Manual Deploy -> Deploy latest commit**.
+
+**Check the API really updated:** open `<your-api-url>/docs`. The list of endpoints should include
+`GET /api/samples/{name}`. If it does not, the API is still running the old code. A page that answers
+`{"detail":"Not Found"}` (for example when you click **Open document**) means exactly that.
+
+You never add the sample PDFs yourself: they are inside `backend/storage/sample_docs/` and are built into the API.
 
 ## Things to know about the free plan
 

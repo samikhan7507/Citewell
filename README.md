@@ -101,11 +101,10 @@ Google client, **New -> Blueprint** on Render, fill in the prompted values, then
 
 ## Use it on your phone
 
-Open the website link. There is one install option per device: **laptop (Chrome/Edge)** use the install icon in the
-address bar; **Android** use **Install app** in the menu; **iPhone/Safari** Share -> *Add to Home Screen*. It then opens
-full screen with its own icon. The sidebar's **Manifest** link downloads the web app manifest
-(`frontend/manifest.webmanifest`), the file that makes the site installable. `render.yaml` is the deployment manifest
-for Render.
+Open the website link and click **Install app** (in the sidebar, or on the sign-in page). It works on laptops (Chrome,
+Edge), Android and iPhone (where it shows the *Share -> Add to Home Screen* steps). The app then opens full screen with
+its own icon, no browser bar. Chrome also draws its own small install icon in the address bar; that one is the browser's
+and is the same thing.
 
 ## Evaluation
 
