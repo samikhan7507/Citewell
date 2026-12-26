@@ -111,7 +111,8 @@ class LimitTests(unittest.TestCase):
 
     def test_failure_counting_and_reset(self):
         limiter = SlidingWindowLimiter(2, 100)
-        limiter.record("k"); limiter.record("k")
+        limiter.record("k")
+        limiter.record("k")
         self.assertTrue(limiter.is_blocked("k"))
         limiter.reset("k")
         self.assertFalse(limiter.is_blocked("k"))
