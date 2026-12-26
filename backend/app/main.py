@@ -11,6 +11,7 @@ sends it as "Authorization: Bearer ...". No cookies are used.
 import csv
 import io
 import logging
+import mimetypes
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -19,7 +20,7 @@ from typing import List, Literal, Optional
 
 from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
@@ -205,6 +206,18 @@ def create_app(settings: Optional[Settings] = None, engine: Optional[Engine] = N
             "guest_daily_questions": settings.guest_daily_questions,
         }
 
+    @app.get("/api/samples/{name}")
+    def sample_document(name: str):
+        """Open one of the sample documents. Only files that are actually in the sample folder can be requested."""
+        if name not in sample_document_names():
+            raise HTTPException(status_code=404, detail="That document does not exist.")
+        media_type = mimetypes.guess_type(name)[0] or "application/octet-stream"
+        return FileResponse(
+            config.SAMPLE_DOCS_DIR / name,
+            media_type=media_type,
+            headers={"Content-Disposition": f'inline; filename="{name}"'},
+        )
+
     # ------------------------------------------------------------------ auth
 
     @app.post("/api/auth/login")
@@ -352,7 +365,15 @@ def create_app(settings: Optional[Settings] = None, engine: Optional[Engine] = N
 
         cited = sorted(extract_cited_source_numbers(generated.answer))
         evidence = [
-            {"n": i, "label": label, "text": r.chunk.text, "score": round(r.score, 4), "cited": i in cited}
+            {
+                "n": i,
+                "label": label,
+                "text": r.chunk.text,
+                "score": round(r.score, 4),
+                "cited": i in cited,
+                "source": r.chunk.source,
+                "page": r.chunk.page_number,
+            }
             for i, (label, r) in enumerate(zip(generated.sources_used, results), start=1)
         ]
         answer_id = engine.answers.put(

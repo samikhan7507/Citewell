@@ -96,6 +96,7 @@ def test_guest_can_ask_and_gets_cited_evidence(client):
     body = response.json()
     assert body["cited"] == [1] and body["evidence"][0]["cited"] is True
     assert body["evidence"][0]["text"].startswith("3. RENT") and body["model"] == "fake-model"
+    assert (body["evidence"][0]["source"], body["evidence"][0]["page"]) == ("lease.pdf", 1)
     assert body["questions_remaining"] == 1
 
 
@@ -179,3 +180,13 @@ def test_cors_allows_only_the_configured_origin(client):
     assert allowed.headers.get("access-control-allow-origin") == "http://localhost:5173"
     denied = client.options("/api/ask", headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"})
     assert "access-control-allow-origin" not in denied.headers
+
+
+def test_sample_documents_can_be_opened_but_nothing_else(client):
+    from citewell.services.demo_index import sample_document_names
+
+    name = sample_document_names()[0]
+    ok = client.get(f"/api/samples/{name}")
+    assert ok.status_code == 200 and ok.content[:4] == b"%PDF" and "inline" in ok.headers["content-disposition"]
+    for bad in ("nope.pdf", "..%2F.env", "%2e%2e%2f.env", ".env", "sample_lease_agreement.pdf%00"):
+        assert client.get(f"/api/samples/{bad}").status_code == 404, bad

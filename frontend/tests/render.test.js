@@ -46,3 +46,24 @@ test("tidyExcerpt truncates on a word boundary", () => {
   const out = R.tidyExcerpt("word ".repeat(100), 50);
   assert.ok(out.length <= 54 && out.endsWith("…"));
 });
+
+test("formatAnswer turns **bold** into <strong> without allowing raw HTML", () => {
+  const html = R.formatAnswer("Rent is **$2,400.00**, due **on the 1st** (Source 1). **<b>x</b>**");
+  assert.ok(html.includes("<strong>$2,400.00</strong>") && html.includes("<strong>on the 1st</strong>"));
+  assert.ok(!html.includes("**") && !html.includes("<b>"));
+  assert.ok(html.includes("<strong>&lt;b&gt;x&lt;/b&gt;</strong>"));
+});
+
+test("tidyExcerpt joins PDF line wraps but keeps paragraphs and tables", () => {
+  assert.equal(R.tidyExcerpt("A late fee\nof $75.00 applies.\n\nNext paragraph", 500), "A late fee of $75.00 applies.\n\nNext paragraph");
+  const table = "| a | b |\n|---|---|\n| 1 | 2 |";
+  assert.equal(R.tidyExcerpt(table, 500), table);
+});
+
+test("evidenceHtml adds an escaped link to the source document only when asked", () => {
+  const ev = [{ n: 1, label: "Source 1: a.pdf, page 2", text: "x", cited: true, source: "a b.pdf", page: 2 }];
+  assert.ok(!R.evidenceHtml(ev).includes("src-open"));
+  const html = R.evidenceHtml(ev, (e) => "https://api.test/api/samples/" + encodeURIComponent(e.source) + "#page=" + e.page + '"><x');
+  assert.ok(html.includes('class="src-open"') && html.includes("a%20b.pdf#page=2"));
+  assert.ok(html.includes("Open page 2") && !html.includes('"><x'), "the link target is HTML-escaped");
+});

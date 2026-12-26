@@ -1,10 +1,10 @@
 // CiteWell service worker: caches the app shell so it opens instantly and offline
 // (answers still need the network). API calls are never cached.
-const CACHE = "citewell-shell-v2";
+const CACHE = "citewell-shell-v3";
 const SHELL = [
   "./", "./index.html", "./config.js", "./manifest.webmanifest",
   "./css/styles.css", "./js/api.js", "./js/render.js", "./js/app.js",
-  "./icons/icon-192.png", "./icons/icon-512.png",
+  "./icons/logo.svg", "./icons/icon-192.png", "./icons/icon-512.png",
 ];
 
 self.addEventListener("install", (event) => {

@@ -55,11 +55,11 @@ Open the website link. You should see the login page with the Google button.
 
 Just open the website link on any device.
 
-* **Android / Chrome**: tap the **Install app** button in the top bar (or the browser menu -> *Install app*).
-* **iPhone / Safari**: Share -> **Add to Home Screen**.
-* **Laptop (Chrome/Edge)**: click the install icon in the address bar, or the **Install app** button.
+* **Laptop (Chrome/Edge)**: click the install icon at the right end of the address bar.
+* **Android / Chrome**: tap **Install app** in the menu (the app's sidebar also shows an **Install app** entry).
+* **iPhone / Safari**: Share -> **Add to Home Screen** (the sidebar shows a reminder).
 
-It then opens full screen like a normal app, with its own icon. The footer's **Download manifest** link gives you
+It then opens full screen like a normal app, with its own icon. The sidebar's **Manifest** link gives you
 the `manifest.webmanifest` (the file that makes it installable).
 
 ## Things to know about the free plan

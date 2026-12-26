@@ -25,6 +25,8 @@ passage each number came from, and says plainly when the answer is not in the do
 
 ## Features
 
+* **Read the documents.** The sample documents are listed in the app and open in one click; every citation links to
+  the page it came from.
 * **Cited answers.** Numbered marks in the answer link to the exact passages; passages the answer used are highlighted
   and separated from ones that were only retrieved.
 * **Built for contracts and filings.** Clause-aware chunking keeps each clause whole; real tables are extracted as
@@ -77,12 +79,12 @@ Open <http://localhost:5173>. `frontend/config.js` already points at `http://loc
 | Who | How | Can do |
 |---|---|---|
 | **Anyone** | **Continue with Google** | Ask about the sample documents and **upload their own**. |
-| **You (admin)** | *Admin sign in* with `ADMIN_EMAIL` + `ADMIN_PASSWORD`, or Google with that same email | Everything above, plus the **admin panel**: stats, users, feedback, CSV export. |
+| **You (admin)** | The email and password form on the sign-in page (`ADMIN_EMAIL` + `ADMIN_PASSWORD`), or Google with that same email | Everything above, plus the **admin panel**: stats, users, feedback, CSV export. |
 | **Guest** | *Continue as guest* | Sample documents only, with a smaller daily limit. |
 
 * **Admin account.** Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env` (or in Render's environment). The password is
-  stored only as a hash and re-applied on every start, so to change it, edit it and restart. Open the app, choose
-  *Admin sign in*, then use the **Admin** button in the top bar.
+  stored only as a hash and re-applied on every start, so to change it, edit it and restart. Sign in with the email and
+  password, then open **Admin** in the left sidebar.
 * **Google.** Create a Web OAuth client (steps in [docs/DEPLOY.md](docs/DEPLOY.md#2-google-sign-in-one-time-free)), add your
   website address under *Authorized JavaScript origins*, and put the Client ID in `GOOGLE_CLIENT_ID` on the **backend**
   only. The page fetches it from the API, so there is nothing to edit in the frontend.
@@ -99,10 +101,11 @@ Google client, **New -> Blueprint** on Render, fill in the prompted values, then
 
 ## Use it on your phone
 
-Open the website link. **Android/Chrome:** tap **Install app** (top bar). **iPhone/Safari:** Share -> *Add to Home
-Screen*. It then opens full screen with its own icon. The footer's **Download manifest** link downloads the web app
-manifest (`frontend/manifest.webmanifest`), the file that makes the site installable. `render.yaml` is the deployment
-manifest for Render.
+Open the website link. There is one install option per device: **laptop (Chrome/Edge)** use the install icon in the
+address bar; **Android** use **Install app** in the menu; **iPhone/Safari** Share -> *Add to Home Screen*. It then opens
+full screen with its own icon. The sidebar's **Manifest** link downloads the web app manifest
+(`frontend/manifest.webmanifest`), the file that makes the site installable. `render.yaml` is the deployment manifest
+for Render.
 
 ## Evaluation
 

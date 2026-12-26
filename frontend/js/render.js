@@ -28,7 +28,10 @@
   // Escape first (model output can echo document text), then turn "(Source 2)" into numbered marks.
   function formatAnswer(answer) {
     const marks = (_, group) => numbersIn(group).map((n) => '<sup class="ref" data-ref="' + n + '">' + n + "</sup>").join("");
-    return escapeHtml(answer).replace(PAREN_CITE_RE, marks).replace(CITE_RE, marks);
+    return escapeHtml(answer)
+      .replace(/\*\*([^*\n]+?)\*\*/g, "<strong>$1</strong>") // models often answer with **bold**
+      .replace(PAREN_CITE_RE, marks)
+      .replace(CITE_RE, marks);
   }
 
   function friendlyDocName(filename) {
@@ -38,21 +41,28 @@
   }
 
   function tidyExcerpt(text, max) {
-    const clean = String(text || "").replace(/\n{3,}/g, "\n\n").trim();
+    let clean = String(text || "").replace(/\n{3,}/g, "\n\n").trim();
+    // PDF text wraps mid-sentence; join those line breaks, but leave tables (rows contain "|") alone.
+    if (clean.indexOf("|") === -1) clean = clean.replace(/([^\n])\n(?!\n)/g, "$1 ");
     if (!max || clean.length <= max) return clean;
     return clean.slice(0, max).replace(/\s+\S*$/, "") + " …";
   }
 
-  function evidenceHtml(evidence) {
+  // docUrl(e) -> link to the original document for a passage, or "" when there is none (uploads).
+  function evidenceHtml(evidence, docUrl) {
     if (!evidence || !evidence.length) return "";
     const cited = evidence.filter((e) => e.cited).length;
     const title = cited ? "Sources: " + cited + " cited, " + evidence.length + " retrieved" : "Sources: " + evidence.length + " retrieved";
-    const items = evidence.map((e) =>
-      '<details class="src-item' + (e.cited ? " used" : "") + '" data-n="' + e.n + '"' + (e.cited ? " open" : "") + ">" +
-      '<summary><span class="src-num">' + e.n + "</span><span>" + escapeHtml(e.label.replace(/^Source \d+:\s*/, "")) + "</span>" +
-      '<span class="src-tag">' + (e.cited ? "used in answer" : "also retrieved") + "</span></summary>" +
-      '<div class="src-text">' + escapeHtml(tidyExcerpt(e.text, 1400)) + "</div></details>"
-    ).join("");
+    const items = evidence.map((e) => {
+      const url = docUrl ? docUrl(e) : "";
+      const link = url
+        ? '<a class="src-open" href="' + escapeHtml(url) + '" target="_blank" rel="noopener"><svg class="ico"><use href="#i-external"/></svg>Open page ' + escapeHtml(e.page || 1) + " of the document</a>"
+        : "";
+      return '<details class="src-item' + (e.cited ? " used" : "") + '" data-n="' + e.n + '"' + (e.cited ? " open" : "") + ">" +
+        '<summary><span class="src-num">' + e.n + '</span><span class="src-name">' + escapeHtml(e.label.replace(/^Source \d+:\s*/, "")) + "</span>" +
+        '<span class="src-tag">' + (e.cited ? "used in answer" : "also retrieved") + "</span></summary>" +
+        '<div class="src-body"><div class="src-text">' + escapeHtml(tidyExcerpt(e.text, 1400)) + "</div>" + link + "</div></details>";
+    }).join("");
     return '<div class="sources-title">' + escapeHtml(title) + "</div>" + items;
   }
 
