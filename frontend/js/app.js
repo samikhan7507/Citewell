@@ -260,7 +260,7 @@
       $("admin-stats").innerHTML = cards.map((c) => '<div class="stat"><b>' + R.escapeHtml(c[1]) + "</b><span>" + R.escapeHtml(c[0]) + "</span></div>").join("") +
         '<div class="stat wide"><span>Models: ' + R.escapeHtml(stats.llm_model) + " · " + R.escapeHtml(stats.embedding_model) + " · v" + R.escapeHtml(stats.version) + "</span></div>";
       $("fb-rows").innerHTML = fb.feedback.map((r) => "<tr><td>" + R.escapeHtml(R.formatDate(r.timestamp)) + '</td><td><span class="pill ' + R.escapeHtml(r.rating) + '">' + R.escapeHtml(r.rating) +
-        "</span></td><td>" + R.escapeHtml(r.mode) + "</td><td>" + R.escapeHtml(r.user_email || "guest") + '</td><td class="wrap">' + R.escapeHtml(r.question) + '</td><td class="wrap">' + R.escapeHtml(R.tidyExcerpt(r.answer, 240)) + "</td></tr>").join("") || '<tr><td colspan="6">No feedback yet.</td></tr>';
+        "</span></td><td>" + R.escapeHtml(r.mode) + "</td><td>" + R.escapeHtml(r.user_email || "guest") + '</td><td class="wrap">' + R.escapeHtml(r.question) + '</td><td class="wrap">' + R.escapeHtml(R.tidyExcerpt(String(r.answer || "").replace(/\*\*/g, ""), 240)) + "</td></tr>").join("") || '<tr><td colspan="6">No feedback yet.</td></tr>';
       $("user-rows").innerHTML = users.users.map((u) => "<tr><td>" + R.escapeHtml(u.email) + "</td><td>" + R.escapeHtml(u.name) + '</td><td><span class="pill">' + R.escapeHtml(u.role) + "</span></td><td>" +
         R.escapeHtml(u.provider) + "</td><td>" + R.escapeHtml(R.formatDate(u.created_at)) + "</td><td>" + R.escapeHtml(R.formatDate(u.last_login)) + "</td></tr>").join("");
     } catch (e) { setAlert($("admin-error"), e.message); }
